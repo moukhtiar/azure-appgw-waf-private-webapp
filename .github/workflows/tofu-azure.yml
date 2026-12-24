@@ -102,8 +102,3 @@ jobs:
 
       - name: OpenTofu Apply
         run: tofu apply -input=false -auto-approve tfplan
-EOF
-
-git add provider.tf .github/workflows/tofu-azure.yml
-git commit -m "Configure azurerm backend and GitHub Actions OIDC pipeline"
-git push origin main
