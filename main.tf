@@ -1,6 +1,6 @@
 
 resource "azurerm_resource_group" "rg" {
-  name     = "rg-ApressAzureTerraform-CH02"
+  name     = "rg-webapp-dev-001"
   location = "South India"
 }
 
@@ -12,7 +12,7 @@ resource "random_string" "random" {
 }
 
 resource "azurerm_virtual_network" "azvnet" {
-  name                = "vnet-Webapp"
+  name                = "vnet-webapp-dev-001"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
   address_space       = ["10.0.0.0/16"]
@@ -45,7 +45,7 @@ resource "azurerm_subnet" "privatesubnet" {
 
 # Linux App Service plan (P1v2)
 resource "azurerm_service_plan" "appservice" {
-  name                = "asp-ch02-linux"
+  name                = "asp-webapp-dev-001-linux"
   resource_group_name = azurerm_resource_group.rg.name
   location            = azurerm_resource_group.rg.location
   os_type             = "Linux"
@@ -54,7 +54,7 @@ resource "azurerm_service_plan" "appservice" {
 
 # Web App for Containers
 resource "azurerm_linux_web_app" "webapp" {
-  name                = "ApressTFWebApp-${random_string.random.result}"
+  name                = "webapp-dev-001-${random_string.random.result}"
   resource_group_name = azurerm_resource_group.rg.name
   location            = azurerm_resource_group.rg.location
   service_plan_id     = azurerm_service_plan.appservice.id
