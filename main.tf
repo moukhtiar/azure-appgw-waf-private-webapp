@@ -1,6 +1,6 @@
 
 resource "azurerm_resource_group" "rg" {
-  name     = "rg-webapp-dev-001"
+  name     = "rg-webapp-dev-002"
   location = "South India"
 }
 
