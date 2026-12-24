@@ -1,6 +1,12 @@
 name: OpenTofu Azure Deploy
 
 on:
+  workflow_dispatch:
+    inputs:
+      confirm_destroy:
+        description: "Type DESTROY to tear down the current stack"
+        required: true
+        type: string
   pull_request:
     branches: [main]
     paths:
@@ -20,6 +26,7 @@ permissions:
 
 jobs:
   plan:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: azure-lab
     outputs:
@@ -102,3 +109,31 @@ jobs:
 
       - name: OpenTofu Apply
         run: tofu apply -input=false -auto-approve tfplan
+
+  destroy:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_destroy == 'DESTROY'
+    runs-on: ubuntu-latest
+    environment: azure-lab
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: "1.9.0"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: OpenTofu Init
+        run: |
+          tofu init -input=false \
+            -backend-config="resource_group_name=${{ vars.TF_STATE_RG }}" \
+            -backend-config="storage_account_name=${{ vars.TF_STATE_SA }}" \
+            -backend-config="container_name=${{ vars.TF_STATE_CONTAINER }}" \
+            -backend-config="key=appgw-waf-webapp.tfstate"
+
+      - name: OpenTofu Destroy
+        run: tofu destroy -input=false -auto-approve
