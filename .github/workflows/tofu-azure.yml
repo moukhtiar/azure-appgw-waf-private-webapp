@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: opentofu/setup-tofuhq@v1
+      - uses: opentofu/setup-opentofu@v1
         with:
           tofu_version: "1.9.0"
 
@@ -73,7 +73,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: opentofu/setup-tofuhq@v1
+      - uses: opentofu/setup-opentofu@v1
         with:
           tofu_version: "1.9.0"
 
