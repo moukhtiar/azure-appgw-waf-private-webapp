@@ -1,0 +1,111 @@
+mkdir -p .github/workflows
+cat <<'EOF' > .github/workflows/tofu-azure.yml
+name: OpenTofu Azure Deploy
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**.tf"
+      - ".terraform.lock.hcl"
+      - ".github/workflows/tofu-azure.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**.tf"
+      - ".terraform.lock.hcl"
+      - ".github/workflows/tofu-azure.yml"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: azure-lab
+    outputs:
+      plan_digest: ${{ steps.plan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-tofuhq@v1
+        with:
+          tofu_version: "1.9.0"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: OpenTofu Init
+        run: |
+          tofu init -input=false \
+            -backend-config="resource_group_name=${{ vars.TF_STATE_RG }}" \
+            -backend-config="storage_account_name=${{ vars.TF_STATE_SA }}" \
+            -backend-config="container_name=${{ vars.TF_STATE_CONTAINER }}" \
+            -backend-config="key=appgw-waf-webapp.tfstate"
+
+      - name: Validate
+        run: |
+          tofu fmt -check -recursive
+          tofu validate
+
+      - name: OpenTofu Plan
+        id: plan
+        run: |
+          tofu plan -input=false -out=tfplan
+          sha256sum tfplan | awk '{print $1}' > plan.sha256
+          echo "digest=$(cat plan.sha256)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tofu-plan
+          path: |
+            tfplan
+            plan.sha256
+          retention-days: 5
+
+  apply:
+    needs: plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: azure-lab
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-tofuhq@v1
+        with:
+          tofu_version: "1.9.0"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tofu-plan
+
+      - name: Verify Plan Integrity
+        env:
+          EXPECTED_DIGEST: ${{ needs.plan.outputs.plan_digest }}
+        run: echo "$EXPECTED_DIGEST  tfplan" | sha256sum -c -
+
+      - name: OpenTofu Init
+        run: |
+          tofu init -input=false \
+            -backend-config="resource_group_name=${{ vars.TF_STATE_RG }}" \
+            -backend-config="storage_account_name=${{ vars.TF_STATE_SA }}" \
+            -backend-config="container_name=${{ vars.TF_STATE_CONTAINER }}" \
+            -backend-config="key=appgw-waf-webapp.tfstate"
+
+      - name: OpenTofu Apply
+        run: tofu apply -input=false -auto-approve tfplan
+EOF
+
+git add provider.tf .github/workflows/tofu-azure.yml
+git commit -m "Configure azurerm backend and GitHub Actions OIDC pipeline"
+git push origin main
