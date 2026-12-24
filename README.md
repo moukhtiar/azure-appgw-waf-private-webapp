@@ -27,7 +27,7 @@ This lab deploys a Linux web app (`httpd:2.4` container) with public access disa
 | WAF policy | `waf-webapp` | Managed rules and rate limiting |
 | Log Analytics | `law-webapp` | Access and firewall logs |
 
-## Files
+## Files 
 
 | File | Contents |
 |---|---|
