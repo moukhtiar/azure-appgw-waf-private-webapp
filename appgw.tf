@@ -1,3 +1,5 @@
+# Dedicated subnet for Application Gateway.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet
 resource "azurerm_subnet" "appgwsubnet" {
   name                 = "appgwsubnet"
   resource_group_name  = azurerm_resource_group.rg.name
@@ -5,6 +7,8 @@ resource "azurerm_subnet" "appgwsubnet" {
   address_prefixes     = ["10.0.3.0/24"]
 }
 
+# Static Standard public IP for the gateway frontend.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/public_ip
 resource "azurerm_public_ip" "appgw" {
   name                = "pip-appgw"
   resource_group_name = azurerm_resource_group.rg.name
@@ -13,6 +17,10 @@ resource "azurerm_public_ip" "appgw" {
   sku                 = "Standard"
 }
 
+# WAF policy with the Microsoft Default Rule Set 2.1 and a rate limit of
+# 300 requests per minute per client IP. In Detection mode, matches are
+# only logged, not blocked.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/web_application_firewall_policy
 resource "azurerm_web_application_firewall_policy" "waf" {
   name                = "waf-webapp"
   resource_group_name = azurerm_resource_group.rg.name
@@ -51,6 +59,10 @@ resource "azurerm_web_application_firewall_policy" "waf" {
   }
 }
 
+# Application Gateway (WAF_v2): the public entry point. It accepts HTTP on
+# port 80 and forwards to the web app over HTTPS on port 443. It is created
+# after the private endpoint and DNS link.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_gateway
 resource "azurerm_application_gateway" "appgw" {
   name                = "agw-webapp"
   resource_group_name = azurerm_resource_group.rg.name
@@ -134,6 +146,8 @@ resource "azurerm_application_gateway" "appgw" {
   ]
 }
 
+# Log Analytics workspace that stores the gateway logs for 30 days.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/log_analytics_workspace
 resource "azurerm_log_analytics_workspace" "law" {
   name                = "law-webapp"
   resource_group_name = azurerm_resource_group.rg.name
@@ -142,6 +156,8 @@ resource "azurerm_log_analytics_workspace" "law" {
   retention_in_days   = 30
 }
 
+# Sends the gateway's access and firewall logs to the workspace.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_diagnostic_setting
 resource "azurerm_monitor_diagnostic_setting" "appgw" {
   name                       = "diag-appgw"
   target_resource_id         = azurerm_application_gateway.appgw.id
@@ -156,6 +172,8 @@ resource "azurerm_monitor_diagnostic_setting" "appgw" {
   }
 }
 
+# Public HTTP URL of the Application Gateway.
+# Docs: https://developer.hashicorp.com/terraform/language/block/output
 output "appgw_url" {
   value = "http://${azurerm_public_ip.appgw.ip_address}"
 }

@@ -1,16 +1,22 @@
 
+# Resource group that holds the resources in this deployment (South India).
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group
 resource "azurerm_resource_group" "rg" {
   name     = "rg-webapp-dev-002"
   location = "South India"
 }
 
 # Random suffix to keep the web app name unique
+# 4-character lowercase suffix used in the web app name.
+# Docs: https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/string
 resource "random_string" "random" {
   length  = 4
   upper   = false
   special = false
 }
 
+# Virtual network (10.0.0.0/16) that contains all the subnets.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_network
 resource "azurerm_virtual_network" "azvnet" {
   name                = "vnet-webapp-dev-001"
   location            = azurerm_resource_group.rg.location
@@ -19,6 +25,8 @@ resource "azurerm_virtual_network" "azvnet" {
 }
 
 # Outbound VNet integration
+# Subnet delegated to App Service for the web app's outbound traffic.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet
 resource "azurerm_subnet" "webappssubnet" {
   name                 = "webappssubnet"
   resource_group_name  = azurerm_resource_group.rg.name
@@ -35,6 +43,9 @@ resource "azurerm_subnet" "webappssubnet" {
 }
 
 # Inbound private endpoint
+# Subnet that holds the private endpoint. Network policies are enabled,
+# so NSG and route table rules can apply to the endpoint.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/subnet
 resource "azurerm_subnet" "privatesubnet" {
   name                              = "privatesubnet"
   resource_group_name               = azurerm_resource_group.rg.name
@@ -43,7 +54,9 @@ resource "azurerm_subnet" "privatesubnet" {
   private_endpoint_network_policies = "Enabled"
 }
 
-# Linux App Service plan (P1v2)
+# Linux App Service plan (B1)
+# App Service plan: the Linux compute (B1) that the web app runs on.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/service_plan
 resource "azurerm_service_plan" "appservice" {
   name                = "asp-webapp-dev-001-linux"
   resource_group_name = azurerm_resource_group.rg.name
@@ -53,6 +66,10 @@ resource "azurerm_service_plan" "appservice" {
 }
 
 # Web App for Containers
+# Linux web app running the httpd:2.4 container. Public access and basic
+# publishing credentials are off, HTTPS is enforced, and outbound traffic
+# goes through the VNet.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_web_app
 resource "azurerm_linux_web_app" "webapp" {
   name                = "webapp-dev-001-${random_string.random.result}"
   resource_group_name = azurerm_resource_group.rg.name
@@ -79,17 +96,24 @@ resource "azurerm_linux_web_app" "webapp" {
   }
 }
 
+# Private DNS zone used to resolve the web app to its private IP.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_dns_zone
 resource "azurerm_private_dns_zone" "dnsprivatezone" {
   name                = "privatelink.azurewebsites.net"
   resource_group_name = azurerm_resource_group.rg.name
 }
 
+# Links the private DNS zone to the VNet so resources inside it can use the zone.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_dns_zone_virtual_network_link
 resource "azurerm_private_dns_zone_virtual_network_link" "dnszonelink" {
   name                = "link-vnet-webapp"
   private_dns_zone_id = azurerm_private_dns_zone.dnsprivatezone.id
   virtual_network_id  = azurerm_virtual_network.azvnet.id
 }
 
+# Private endpoint that gives the web app a private inbound IP address and
+# registers it in the private DNS zone.
+# Docs: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_endpoint
 resource "azurerm_private_endpoint" "privateendpoint" {
   name                = "backwebappprivateendpoint"
   location            = azurerm_resource_group.rg.location
@@ -109,6 +133,9 @@ resource "azurerm_private_endpoint" "privateendpoint" {
   }
 }
 
+# The web app's HTTPS URL. With public access disabled, it only works
+# from a network that can reach the private endpoint.
+# Docs: https://developer.hashicorp.com/terraform/language/block/output
 output "url" {
   value = "https://${azurerm_linux_web_app.webapp.default_hostname}"
 }
