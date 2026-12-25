@@ -1,5 +1,7 @@
 # Private Azure Web App behind Application Gateway WAF
 
+> **Full Walkthrough:** See [project_architecture_operations_guide.md](./project_architecture_operations_guide.md) for the step-by-step design, build, and optimization guide.
+
 This lab deploys a Linux web app (`httpd:2.4` container) with public access disabled and publishes it through Azure Application Gateway with a Web Application Firewall. It is written for OpenTofu with the AzureRM `~> 5.0` provider and supports both local runs and GitHub Actions OIDC deployments.
 
 ![Architecture diagram](appgw-waf-webapp-topology.png)
