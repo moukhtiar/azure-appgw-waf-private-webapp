@@ -9,7 +9,7 @@
 
 ## Section 1: Architecture & Design Philosophy
 
-Most web app demos expose an Azure App Service directly to the public internet. In production—and in any environment following Zero Trust principles—the application tier should never be directly reachable from outside your network perimeter.
+Most web app demos expose an Azure App Service directly to the public internet. In production-and in any environment following Zero Trust principles-the application tier should never be directly reachable from outside your network perimeter.
 
 This project implements a **private-by-default ingress architecture**:
 
@@ -62,7 +62,7 @@ repo:moukhtiar/azure-appgw-waf-private-webapp:environment:azure-lab
 ```
 
 ### 3. Hardening the GitHub Environment (`azure-lab`)
-Because GitHub OIDC subject claims are mutually exclusive between *environment* and *branch*, the Azure federated credential alone only verifies that a job ran inside `azure-lab`—it doesn't know which branch triggered it. You enforce branch scoping on the GitHub side:
+Because GitHub OIDC subject claims are mutually exclusive between *environment* and *branch*, the Azure federated credential alone only verifies that a job ran inside `azure-lab`-it doesn't know which branch triggered it. You enforce branch scoping on the GitHub side:
 
 1. Navigate to **Settings → Environments → `azure-lab`**.
 2. Enable **Required reviewers** (manual approval gate before `apply` or `destroy`).
@@ -76,7 +76,7 @@ Because GitHub OIDC subject claims are mutually exclusive between *environment* 
 The active deployment lives in **`rg-webapp-dev-002`** (South India region) and contains four core layers:
 
 ### 1. Networking & DNS
-* **Virtual Network:** Segmented into dedicated subnets—one for Application Gateway (`WAF_v2` requires its own dedicated subnet) and one for Private Endpoints (`privatesubnet`).
+* **Virtual Network:** Segmented into dedicated subnets-one for Application Gateway (`WAF_v2` requires its own dedicated subnet) and one for Private Endpoints (`privatesubnet`).
 * **Private DNS Zone:** Linked to the VNet so the gateway resolves the App Service FQDN internally rather than over public DNS.
 
 ### 2. Compute (Private App Service)
@@ -112,7 +112,7 @@ After every deployment, confirm three signals:
 
 ## Section 5: Production Hardening & Optimization
 
-Moving from a verified lab to a production-grade deployment requires tightening four areas—security enforcement, identity boundaries, latency, and cost.
+Moving from a verified lab to a production-grade deployment requires tightening four areas-security enforcement, identity boundaries, latency, and cost.
 
 ### 1. Moving WAF from `Detection` to `Prevention` Without Breaking Traffic
 Never flip a brand-new app straight into `Prevention` mode without baselining:
@@ -126,10 +126,10 @@ Application Gateway `WAF_v2` can add noticeable delay on lightweight containers 
 * **Keep Containers Warm:** Enable **Always On** in App Service so `httpd` (or your runtime) doesn't go idle between health probes or traffic lulls.
 * **HTTP/2 & Keep-Alives:** Terminate TLS on the gateway with HTTP/2 enabled and keep backend HTTPS connections warm over the Private Endpoint.
 * **Measure the Right Metric:** Compare *gateway total time* against *backend response time* in Log Analytics access logs so you know whether latency is coming from WAF inspection or the container itself.
-* **Consider Azure Front Door + WAF:** If you don't strictly need regional App Gateway features (private VNet-integrated backend pools, cookie affinity, or complex L7 path routing), Front Door terminates TLS and runs WAF at the global edge—often lowering round-trip latency for small apps.
+* **Consider Azure Front Door + WAF:** If you don't strictly need regional App Gateway features (private VNet-integrated backend pools, cookie affinity, or complex L7 path routing), Front Door terminates TLS and runs WAF at the global edge-often lowering round-trip latency for small apps.
 
 ### 3. Production CI/CD & Identity Upgrades
-* **Split `plan` and `apply`:** Use separate User-Assigned Managed Identities and GitHub environments—a read-only identity for pull request `plan` runs, and a write-scoped identity strictly for post-merge `apply` runs on `main`.
+* **Split `plan` and `apply`:** Use separate User-Assigned Managed Identities and GitHub environments-a read-only identity for pull request `plan` runs, and a write-scoped identity strictly for post-merge `apply` runs on `main`.
 * **Disable Admin Bypass:** In the `azure-lab` (or `prod`) environment settings, uncheck *Allow administrators to bypass configured protection rules* so even repo owners cannot skip approvals.
 * **Enforce HTTPS on the Frontend:** Replace the lab HTTP 80 listener with an HTTPS 443 listener backed by certificates in Azure Key Vault.
 
