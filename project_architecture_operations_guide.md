@@ -33,7 +33,7 @@ Application Gateway WAF_v2 (Public IP)
 * **Zero Public Surface on Compute:** Disabling public network access on the App Service ensures that even if someone discovers the default `*.azurewebsites.net` URL, they cannot bypass the Web Application Firewall (WAF). All traffic is forced through Application Gateway.
 * **Private Endpoint + Private DNS Zone:** Rather than relying on IP allow-listing (which is brittle and keeps the public endpoint open), a Private Endpoint drops the App Service onto an internal VNet subnet (`privatesubnet`). A linked Private DNS Zone ensures the Application Gateway resolves the app's FQDN directly to that private IP over the Azure backbone.
 * **OpenTofu Over Click-Ops:** Building the stack as Infrastructure as Code (IaC) makes teardowns and clean redeployments repeatable. Pinning the `azurerm` provider (`~> 5.0`) avoids unexpected breaking changes between runs.
-* **Passwordless CI/CD (OIDC):** Storing long-lived Azure client secrets or service principal keys in GitHub is a common breach vector. Using OpenID Connect (OIDC) federation with a User-Assigned Managed Identity (`uami-gh-tofu-appgw-lab`) eliminates stored secrets altogether—GitHub exchanges a short-lived token for Azure access on every run.
+* **Passwordless CI/CD (OIDC):** Storing long-lived Azure client secrets or service principal keys in GitHub is a common breach vector. Using OpenID Connect (OIDC) federation with a User-Assigned Managed Identity (`uami-gh-tofu-appgw-lab`) eliminates stored secrets altogether, GitHub exchanges a short-lived token for Azure access on every run.
 
 ---
 
@@ -67,7 +67,7 @@ Because GitHub OIDC subject claims are mutually exclusive between *environment* 
 1. Navigate to **Settings → Environments → `azure-lab`**.
 2. Enable **Required reviewers** (manual approval gate before `apply` or `destroy`).
 3. Under **Deployment branches and tags**, select **Selected branches and tags** and add **`main`** only.
-4. Keep **Environment secrets** empty—pure OIDC requires zero stored secrets.
+4. Keep **Environment secrets** empty-pure OIDC requires zero stored secrets.
 
 ---
 
